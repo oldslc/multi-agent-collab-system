@@ -1,0 +1,39 @@
+{
+  "agents": {
+    "claude": {
+      "enabled": true,
+      "type": "cli",
+      "model": "claude-sonnet-4",
+      "timeout": 60000
+    },
+    "codex": {
+      "enabled": true,
+      "type": "desktop",
+      "model": "mimo-v2.5-pro",
+      "timeout": 180000,
+      "autoLaunch": true
+    },
+    "opencode": {
+      "enabled": true,
+      "type": "cli",
+      "timeout": 120000
+    }
+  },
+  "server": {
+    "port": 3001,
+    "host": "0.0.0.0"
+  },
+  "security": {
+    "token": null,
+    "enableAuth": false
+  },
+  "healthCheck": {
+    "interval": 30000
+  },
+  "skills": {
+    "dirs": [
+      "skills",
+      "D:/hermes/Hermes Agent CN Desktop/.hermes/skills"
+    ]
+  }
+}

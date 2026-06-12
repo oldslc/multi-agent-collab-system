@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="h-full">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>多智能体协作面板</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="h-full bg-gray-900 text-gray-100 font-sans">
+<div id="app" class="h-full flex flex-col">
+
+  <!-- Header with Stats -->
+  <header class="shrink-0 bg-gray-800 border-b border-gray-700">
+    <div class="flex items-center justify-between px-6 py-3">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center font-bold text-sm">A</div>
+        <div>
+          <h1 class="text-lg font-semibold">多智能体协同系统</h1>
+          <p class="text-xs text-gray-500">实时协作 · 任务调度 · 状态监控</p>
+        </div>
+        <!-- Project Selector -->
+        <div class="relative ml-4" id="project-selector">
+          <button onclick="toggleProjectMenu()" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gray-700/50 hover:bg-gray-700 border border-gray-600/50 transition text-sm">
+            <span id="project-icon">📋</span>
+            <span id="project-name" class="text-gray-300 font-medium">默认</span>
+            <svg class="w-3 h-3 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div id="project-menu" class="hidden absolute left-0 top-full mt-1 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-30 py-1 min-w-[220px] max-h-[300px] overflow-y-auto">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center gap-4 text-sm">
+        <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-green-500 inline-block conn-pulse"></span>
+        <span id="conn-label" class="text-gray-400">已连接</span>
+        <button onclick="toggleSidebar()" class="md:hidden text-gray-400 hover:text-white p-1" title="切换侧栏">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </div>
+    <!-- Quick Actions + Stats Bar -->
+    <div class="flex items-center gap-2 px-4 py-2 bg-gray-850 border-t border-gray-700/50">
+      <!-- Quick Action Buttons -->
+      <div class="flex items-center gap-1">
+        <button onclick="openDispatch()" class="quick-action-btn" title="调度Agent - 直接发送任务给指定Agent">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span>调度</span>
+        </button>
+        <button onclick="toggleAutoMode()" id="autoModeBtn" class="quick-action-btn" title="自主循环 - Agent自动讨论和优化">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <span>自主循环</span>
+        </button>
+        <div class="w-px h-5 bg-gray-700 mx-1"></div>
+        <button onclick="openProjectPanel()" class="quick-action-btn" title="项目管理 - 创建和管理项目空间">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+          <span>项目</span>
+        </button>
+        <button onclick="openSettings()" class="quick-action-btn" title="设置 - Agent管理、安全、通知">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span>设置</span>
+        </button>
+        <button onclick="exportChat()" class="quick-action-btn" title="导出对话记录">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          <span>导出</span>
+        </button>
+      </div>
+
+      <!-- Spacer -->
+      <div class="flex-1"></div>
+
+      <!-- Stats -->
+      <div class="flex items-center gap-4 text-[11px]">
+        <div class="flex items-center gap-1.5">
+          <span class="text-gray-500">调用</span>
+          <span id="stat-calls" class="font-semibold text-purple-400">0</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-gray-500">Token</span>
+          <span id="stat-tokens" class="font-semibold text-blue-400">0</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-gray-500">响应</span>
+          <span id="stat-resp" class="font-semibold text-yellow-400">0s</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-gray-500">成本</span>
+          <span id="stat-cost" class="font-semibold text-green-400">$0</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-gray-500">任务</span>
+          <span id="stat-active" class="font-semibold text-blue-400">0</span>
+        </div>
+      </div>
+
+      <!-- Auto Mode Status -->
+      <span id="autoModeStatus" style="display:none" class="flex items-center gap-1 text-[10px] text-green-400 ml-2">
+        <span class="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></span>
+        自主运行中
+      </span>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <div class="flex flex-1 min-h-0">
+
+    <!-- Chat Panel -->
+    <div class="chat-panel w-[60%] flex flex-col border-r border-gray-700">
+
+      <div class="shrink-0 px-4 pt-2 pb-1 flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-gray-400 tracking-wider">对话</h2>
+        <div class="flex items-center gap-2">
+          <!-- Task Mode Selector -->
+          <div class="relative" id="task-mode-dropdown">
+            <button onclick="toggleTaskModeMenu()" class="text-[10px] px-2 py-0.5 rounded bg-gray-700 hover:bg-gray-600 text-gray-400 transition flex items-center gap-1">
+              <span id="task-mode-label">💬 标准</span>
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="task-mode-menu" class="hidden absolute right-0 top-full mt-1 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-20 py-1 min-w-[160px]">
+              <div class="px-3 py-1.5 text-[10px] text-gray-500 font-medium uppercase tracking-wider">对话模式</div>
+              <button onclick="setTaskMode('standard')" class="w-full text-left px-3 py-1.5 text-xs text-gray-300 hover:bg-purple-600/20 hover:text-purple-300 transition flex items-center gap-2">
+                💬 <span>标准模式</span>
+                <span class="text-[9px] text-gray-600 ml-auto">智能分类</span>
+              </button>
+              <button onclick="setTaskMode('plan')" class="w-full text-left px-3 py-1.5 text-xs text-gray-300 hover:bg-blue-600/20 hover:text-blue-300 transition flex items-center gap-2">
+                📋 <span>计划模式</span>
+                <span class="text-[9px] text-gray-600 ml-auto">只讨论</span>
+              </button>
+              <button onclick="setTaskMode('auto')" class="w-full text-left px-3 py-1.5 text-xs text-gray-300 hover:bg-green-600/20 hover:text-green-300 transition flex items-center gap-2">
+                ⚡ <span>全自动</span>
+                <span class="text-[9px] text-gray-600 ml-auto">执行+协作</span>
+              </button>
+            </div>
+          </div>
+          <button onclick="clearChat()" class="text-[10px] px-2 py-0.5 rounded bg-gray-700 hover:bg-gray-600 text-gray-400 transition">清空</button>
+        </div>
+      </div>
+
+      <!-- Typing Indicator -->
+      <div id="typing-bar" class="hidden px-4 py-1.5 text-xs text-gray-500 flex items-center gap-2">
+        <span id="typing-agent" class="font-medium"></span>
+        <span>正在输入</span>
+        <div class="typing-indicator"><span></span><span></span><span></span></div>
+      </div>
+
+      <div id="chat-messages" class="flex-1 overflow-y-auto px-4 pb-4 space-y-3"></div>
+      <div class="shrink-0 p-3 bg-gray-800 border-t border-gray-700">
+        <div class="flex gap-2 items-end">
+          <input type="hidden" id="agent-select" value="user">
+          <input type="hidden" id="msg-type-select" value="normal">
+          <textarea id="msg-input" rows="1" placeholder="输入消息或任务... (Enter 发送, Shift+Enter 换行, !前缀=直接执行)"
+            class="flex-1 bg-gray-700 text-sm rounded-lg px-3 py-2.5 border border-gray-600 resize-none focus:outline-none focus:border-purple-500 transition"
+            oninput="autoResize(this)"></textarea>
+          <button onclick="sendMessage()" class="bg-purple-600 hover:bg-purple-500 text-sm font-medium px-4 py-2.5 rounded-lg transition shrink-0">发送</button>
+        </div>
+        <div class="flex items-center gap-3 mt-1.5 px-1">
+          <span class="text-[10px] text-gray-600">💡 <kbd class="bg-gray-800 px-1 rounded">!</kbd> 直接执行 · 智能分类意图</span>
+          <span id="input-mode-hint" class="text-[10px] text-purple-400/60 ml-auto"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Panel (Redesigned with Tabs) -->
+    <div class="sidebar-panel w-[40%] flex flex-col overflow-hidden" id="sidebar-panel">
+
+      <!-- Tab Bar -->
+      <div class="rp-tab-bar shrink-0">
+        <button onclick="toggleSidebarPanel()" class="sidebar-toggle-btn" title="收起侧栏 (Ctrl+B)">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/></svg>
+        </button>
+        <div class="rp-tab-btn active" data-tab="status" onclick="switchTab('status')">
+          <span class="flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            协作
+          </span>
+        </div>
+        <div class="rp-tab-btn" data-tab="activity" onclick="switchTab('activity')">
+          <span class="flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            活动
+          </span>
+        </div>
+        <div class="rp-tab-btn" data-tab="skills" onclick="switchTab('skills')">
+          <span class="flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+            技能
+          </span>
+        </div>
+        <div class="rp-tab-btn" data-tab="monitor" onclick="switchTab('monitor')">
+          <span class="flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            监控
+          </span>
+        </div>
+      </div>
+
+      <!-- Tab: Status & Tasks -->
+      <div id="tab-status" class="rp-tab-content active flex-1 overflow-y-auto p-3 space-y-3">
+        <!-- Agent Status Cards (Collapsible) -->
+        <div class="sidebar-collapsible" data-section="agents">
+          <div class="sidebar-section-header cursor-pointer select-none" onclick="toggleSection('agents')">
+            <div class="icon bg-gradient-to-br from-green-500/20 to-emerald-500/20 text-green-400">
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </div>
+            <span class="title">智能体</span>
+            <span id="online-count" class="count"></span>
+            <svg class="collapse-icon w-3 h-3 text-gray-600 ml-auto transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </div>
+          <div class="sidebar-section-body" data-body="agents">
+            <div id="agent-cards" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- Task List (Collapsible + Filterable) -->
+        <div class="sidebar-collapsible" data-section="tasks">
+          <div class="sidebar-section-header cursor-pointer select-none" onclick="toggleSection('tasks')">
+            <div class="icon bg-gradient-to-br from-blue-500/20 to-cyan-500/20 text-blue-400">
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            </div>
+            <span class="title">任务</span>
+            <span id="task-count" class="count"></span>
+            <svg class="collapse-icon w-3 h-3 text-gray-600 ml-auto transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </div>
+          <div class="sidebar-section-body" data-body="tasks">
+            <!-- Task Filter Tabs -->
+            <div class="flex gap-1 mb-2">
+              <button onclick="setTaskFilter('all')" data-filter="all" class="task-filter-btn active">全部</button>
+              <button onclick="setTaskFilter('running')" data-filter="running" class="task-filter-btn">运行中</button>
+              <button onclick="setTaskFilter('pending')" data-filter="pending" class="task-filter-btn">等待</button>
+              <button onclick="setTaskFilter('done')" data-filter="done" class="task-filter-btn">完成</button>
+              <button onclick="clearCompletedTasks()" class="text-[9px] px-1.5 py-0.5 rounded bg-red-900/30 hover:bg-red-900/50 text-red-400/70 transition ml-auto">清理</button>
+            </div>
+            <div id="task-list" class="space-y-1.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Activity Feed -->
+      <div id="tab-activity" class="rp-tab-content flex-1 overflow-y-auto p-3">
+        <div class="sidebar-section-header mb-2">
+          <div class="icon bg-gradient-to-br from-orange-500/20 to-red-500/20 text-orange-400">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          </div>
+          <span class="title">最近活动</span>
+          <span id="activity-count" class="count"></span>
+        </div>
+        <div id="activity-feed" class="space-y-1">
+          <div class="text-center py-8 text-gray-600 text-xs">暂无活动</div>
+        </div>
+      </div>
+
+      <!-- Tab: Skills -->
+      <div id="tab-skills" class="rp-tab-content flex-1 overflow-y-auto p-3">
+        <div class="sidebar-section-header mb-2">
+          <div class="icon bg-gradient-to-br from-purple-500/20 to-pink-500/20 text-purple-400">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+          </div>
+          <span class="title">已加载技能</span>
+          <span id="skills-count" class="count"></span>
+        </div>
+        <div id="skills-list" class="space-y-2">
+          <div class="text-center py-8 text-gray-600 text-xs">加载中...</div>
+        </div>
+      </div>
+
+      <!-- Tab: Monitor -->
+      <div id="tab-monitor" class="rp-tab-content flex-1 overflow-y-auto p-3 space-y-4">
+        <!-- Overview Stats -->
+        <div class="sidebar-section-header">
+          <div class="icon bg-gradient-to-br from-yellow-500/20 to-orange-500/20 text-yellow-400">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          </div>
+          <span class="title">总览</span>
+        </div>
+        <div class="monitor-grid">
+          <div class="monitor-card" style="--card-accent: rgba(59,130,246,0.1)">
+            <div class="icon-bg bg-blue-500/15">
+              <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+            </div>
+            <div class="label">总调用</div>
+            <div id="monitor-calls" class="value">0</div>
+          </div>
+          <div class="monitor-card" style="--card-accent: rgba(34,197,94,0.1)">
+            <div class="icon-bg bg-green-500/15">
+              <svg class="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+            </div>
+            <div class="label">总Token</div>
+            <div id="monitor-tokens" class="value">0</div>
+          </div>
+          <div class="monitor-card" style="--card-accent: rgba(234,179,8,0.1)">
+            <div class="icon-bg bg-yellow-500/15">
+              <svg class="w-4 h-4 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <div class="label">平均响应</div>
+            <div id="monitor-resp" class="value">0s</div>
+          </div>
+          <div class="monitor-card" style="--card-accent: rgba(139,92,246,0.1)">
+            <div class="icon-bg bg-purple-500/15">
+              <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <div class="label">今日成本</div>
+            <div id="monitor-cost" class="value">$0.00</div>
+          </div>
+        </div>
+
+        <!-- Response Time Chart -->
+        <div class="sidebar-section-header mt-2">
+          <div class="icon bg-gradient-to-br from-purple-500/20 to-pink-500/20 text-purple-400">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/></svg>
+          </div>
+          <span class="title">响应趋势</span>
+        </div>
+        <div class="bg-gray-800/30 rounded-xl p-3 border border-white/5">
+          <div class="text-[10px] text-gray-500 mb-2">最近10次响应（秒）</div>
+          <div id="response-chart" class="flex items-end gap-1.5 h-20"></div>
+        </div>
+
+        <!-- Per Agent Metrics Table -->
+        <div class="sidebar-section-header mt-2">
+          <div class="icon bg-gradient-to-br from-cyan-500/20 to-blue-500/20 text-cyan-400">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          </div>
+          <span class="title">各Agent指标</span>
+        </div>
+        <div class="bg-gray-800/30 rounded-xl border border-white/5 overflow-hidden">
+          <table class="metrics-table">
+            <thead>
+              <tr>
+                <th>智能体</th>
+                <th>调用</th>
+                <th>Token</th>
+                <th>状态</th>
+              </tr>
+            </thead>
+            <tbody id="metrics-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Floating expand button (visible when sidebar collapsed) -->
+    <button onclick="toggleSidebarPanel()" class="sidebar-expand-float" title="展开侧栏 (Ctrl+B)">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+    </button>
+
+  </div>
+</div>
+
+<!-- Add Task Modal -->
+<div id="task-modal" class="hidden fixed inset-0 bg-black/60 modal-backdrop flex items-center justify-center z-50">
+  <div class="bg-gray-800 rounded-lg p-6 w-96 modal-content border border-gray-700 shadow-2xl">
+    <h3 class="text-lg font-semibold mb-4">新建任务</h3>
+    <input id="task-name" type="text" placeholder="任务名称（智能分配关键词：代码/部署/测试）" class="w-full bg-gray-700 rounded px-3 py-2 mb-3 border border-gray-600 focus:outline-none focus:border-purple-500 text-sm">
+    <label class="text-xs text-gray-400 mb-1 block">分配给（留空自动分配）</label>
+    <select id="task-agent" class="w-full bg-gray-700 rounded px-3 py-2 mb-4 border border-gray-600 text-sm">
+      <option value="">自动分配</option>
+    </select>
+    <div class="flex justify-end gap-2">
+      <button onclick="closeTaskModal()" class="px-3 py-1.5 text-sm rounded bg-gray-700 hover:bg-gray-600 transition">取消</button>
+      <button onclick="addTask()" class="px-3 py-1.5 text-sm rounded bg-purple-600 hover:bg-purple-500 transition">创建</button>
+    </div>
+  </div>
+</div>
+
+<!-- Auto Conversation Modal -->
+<div id="auto-convo-modal" class="hidden fixed inset-0 bg-black/60 modal-backdrop flex items-center justify-center z-50">
+  <div class="bg-gray-800 rounded-lg p-6 w-[520px] modal-content border border-gray-700 shadow-2xl">
+    <h3 class="text-lg font-semibold mb-2 flex items-center gap-2">
+      <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+      智能对话 Pipeline
+    </h3>
+    <p class="text-xs text-gray-400 mb-4">输入任务描述，选择Pipeline模板，系统将自动协调多个Agent真实执行任务。</p>
+    <textarea id="auto-convo-input" rows="3" placeholder="例如：写一个计算斐波那契数列的Python函数..."
+      class="w-full bg-gray-700 rounded px-3 py-2 mb-3 border border-gray-600 focus:outline-none focus:border-purple-500 text-sm resize-none"></textarea>
+    <div class="mb-4">
+      <label class="text-xs text-gray-400 block mb-1.5">Pipeline模板</label>
+      <select id="pipeline-template" class="w-full bg-gray-700 rounded px-3 py-2 border border-gray-600 focus:outline-none focus:border-purple-500 text-sm">
+        <option value="quick_dev">快速开发 - Hermes分析 → Claude编码 → Hermes汇总</option>
+        <option value="code_review">代码审查 - Hermes分析 → Claude编码 → OpenCode审查 → Hermes汇总</option>
+        <option value="full_dev">完整开发 - Hermes分析 → Claude编码 → Codex部署 → OpenCode测试 → Hermes汇总</option>
+      </select>
+    </div>
+    <div class="flex items-center justify-between">
+      <div class="text-xs text-gray-500">
+        <span>快捷任务：</span>
+        <button onclick="setAutoConvoText('写一个Hello World的Python脚本')" class="text-purple-400 hover:text-purple-300 ml-1">Hello</button>
+        <button onclick="setAutoConvoText('写一个RESTful API服务器，支持用户增删改查')" class="text-blue-400 hover:text-blue-300 ml-1">API</button>
+        <button onclick="setAutoConvoText('编写一个命令行工具，支持文件批量重命名')" class="text-yellow-400 hover:text-yellow-300 ml-1">CLI工具</button>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="closeAutoConvo()" class="px-3 py-1.5 text-sm rounded bg-gray-700 hover:bg-gray-600 transition">取消</button>
+        <button id="pipeline-start-btn" onclick="startAutoConvo()" class="px-3 py-1.5 text-sm rounded bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 transition">🚀 启动Pipeline</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div id="settings-modal" class="hidden fixed inset-0 bg-black/60 modal-backdrop flex items-center justify-center z-50">
+  <div class="bg-gray-800 rounded-lg p-6 w-[520px] modal-content border border-gray-700 shadow-2xl max-h-[80vh] overflow-y-auto">
+    <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+      <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      设置
+    </h3>
+
+    <!-- Notification Toggle -->
+    <div class="mb-6">
+      <h4 class="text-sm font-semibold text-gray-300 mb-3">通知设置</h4>
+      <label class="flex items-center gap-3 cursor-pointer">
+        <input type="checkbox" id="sound-toggle" class="w-4 h-4 rounded bg-gray-700 border-gray-600 text-purple-600 focus:ring-purple-500">
+        <span class="text-sm text-gray-300">新消息通知音效</span>
+      </label>
+    </div>
+
+    <!-- Agent Management (Dynamic) -->
+    <div class="mb-4">
+      <div class="flex items-center justify-between mb-3">
+        <h4 class="text-sm font-semibold text-gray-300">Agent管理</h4>
+        <button onclick="openAddAgentModal()" class="text-xs bg-purple-600 hover:bg-purple-500 text-white px-3 py-1.5 rounded-lg transition flex items-center gap-1">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+          添加Agent
+        </button>
+      </div>
+      <div id="agent-management-list" class="space-y-2">
+        <!-- Dynamically populated -->
+      </div>
+      <div id="agent-management-empty" class="text-xs text-gray-500 text-center py-3 bg-gray-800/50 rounded-lg hidden">
+        暂无Agent配置
+      </div>
+    </div>
+
+    <!-- Custom Desktop Apps -->
+    <div class="mb-4">
+      <div class="flex items-center justify-between mb-3">
+        <h4 class="text-sm font-semibold text-gray-300">自定义桌面应用</h4>
+        <button onclick="openAddAppModal()" class="text-xs bg-purple-600 hover:bg-purple-500 text-white px-3 py-1.5 rounded-lg transition flex items-center gap-1">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+          添加应用
+        </button>
+      </div>
+      <div id="custom-apps-list" class="space-y-2">
+        <!-- Dynamically populated -->
+      </div>
+      <div id="custom-apps-empty" class="text-xs text-gray-500 text-center py-3 bg-gray-800/50 rounded-lg">
+        暂无自定义应用，点击"添加应用"开始
+      </div>
+    </div>
+
+    <!-- Security -->
+    <div class="mb-4">
+      <h4 class="text-sm font-semibold text-gray-300 mb-3">安全设置</h4>
+      <label class="flex items-center gap-3 cursor-pointer">
+        <input type="checkbox" id="cfg-auth-toggle" class="w-4 h-4 rounded bg-gray-700 border-gray-600 text-purple-600 focus:ring-purple-500">
+        <span class="text-sm text-gray-300">启用Token认证</span>
+      </label>
+    </div>
+
+    <!-- Shortcuts -->
+    <div class="mb-4">
+      <h4 class="text-sm font-semibold text-gray-300 mb-3">快捷键</h4>
+      <div class="text-xs text-gray-400 space-y-1">
+        <div class="flex justify-between"><span>发送消息</span><kbd class="bg-gray-700 px-1.5 py-0.5 rounded">Enter</kbd></div>
+        <div class="flex justify-between"><span>切换侧栏</span><kbd class="bg-gray-700 px-1.5 py-0.5 rounded">Ctrl+/</kbd></div>
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-2">
+      <button onclick="closeSettings()" class="px-4 py-1.5 text-sm rounded bg-gray-700 hover:bg-gray-600 transition">关闭</button>
+      <button onclick="saveSettings()" class="px-4 py-1.5 text-sm rounded bg-purple-600 hover:bg-purple-500 transition">保存配置</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Custom App Modal -->
+<div id="add-app-modal" class="hidden fixed inset-0 bg-black/60 modal-backdrop flex items-center justify-center z-50">
+  <div class="bg-gray-800 rounded-lg p-6 w-[500px] modal-content border border-gray-700 shadow-2xl max-h-[85vh] overflow-y-auto">
+    <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+      <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+      添加桌面应用
+    </h3>
+
+    <!-- Exe Path -->
+    <div class="mb-4">
+      <label class="text-xs text-gray-400 mb-1.5 block font-medium">可执行文件路径 <span class="text-red-400">*</span></label>
+      <div class="flex gap-2">
+        <input type="text" id="add-app-exe" placeholder="C:\path\to\app.exe" oninput="onExePathChange()" class="flex-1 bg-gray-700 text-sm rounded px-3 py-2 border border-gray-600 focus:outline-none focus:border-purple-500 text-gray-200" />
+        <button onclick="browseExePath()" class="bg-gray-600 hover:bg-gray-500 text-gray-300 px-3 py-2 rounded text-sm transition">浏览</button>
+      </div>
+      <div id="exe-identify-result" class="mt-2 hidden">
+        <!-- Auto-fill feedback -->
+      </div>
+    </div>
+
+    <!-- App Name -->
+    <div class="mb-4">
+      <label class="text-xs text-gray-400 mb-1.5 block font-medium">应用名称</label>
+      <input type="text" id="add-app-name" placeholder="My Agent" class="w-full bg-gray-700 text-sm rounded px-3 py-2 border border-gray-600 focus:outline-none focus:border-purple-500 text-gray-200" />
+    </div>
+
+    <!-- Launch Args -->
+    <div class="mb-4">
+      <label class="text-xs text-gray-400 mb-1.5 block font-medium">启动参数</label>
+      <input type="text" id="add-app-args" placeholder="--port 8080 --config ./config.json" class="w-full bg-gray-700 text-sm rounded px-3 py-2 border border-gray-600 focus:outline-none focus:border-purple-500 text-gray-200" />
+      <p class="text-xs text-gray-500 mt-1">可选，传递给exe的命令行参数</p>
+    </div>
+
+    <!-- API Port -->
+    <div class="mb-4">
+      <label class="text-xs text-gray-400 mb-1.5 block font-medium">API端口</label>
+      <input type="number" id="add-app-port" placeholder="57321" class="w-full bg-gray-700 text-sm rounded px-3 py-2 border border-gray-600 focus:outline-none focus:border-purple-500 text-gray-200" />
+      <p class="text-xs text-gray-500 mt-1">如果应用提供HTTP API，填写端口号</p>
+    </div>
+
+    <!-- Auto Start -->
+    <div class="mb-4">
+      <label class="flex items-center gap-3 cursor-pointer">
+        <input type="checkbox" id="add-app-autostart" checked class="w-4 h-4 rounded bg-gray-700 border-gray-600 text-purple-600 focus:ring-purple-500">
+        <span class="text-sm text-gray-300">Dashboard启动时自动启动此应用</span>
+      </label>
+    </div>
+
+    <!-- Identified Agent Info -->
+    <div id="add-app-agent-info" class="mb-4 hidden">
+      <div class="bg-gray-750 rounded-lg p-3 border border-gray-600">
+        <div class="flex items-center gap-2 mb-2">
+          <span id="add-app-agent-icon" class="text-lg"></span>
+          <span id="add-app-agent-name" class="text-sm font-medium text-gray-200"></span>
+          <span class="text-xs bg-green-600/20 text-green-400 px-2 py-0.5 rounded">已识别</span>
+        </div>
+        <div class="text-xs text-gray-400" id="add-app-agent-role"></div>
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-2">
+      <button onclick="closeAddAppModal()" class="px-4 py-1.5 text-sm rounded bg-gray-700 hover:bg-gray-600 transition">取消</button>
+      <button onclick="submitAddApp()" id="add-app-submit-btn" class="px-4 py-1.5 text-sm rounded bg-purple-600 hover:bg-purple-500 transition">添加应用</button>
+    </div>
+  </div>
+</div>
+
+<!-- Browse Exe Modal (Auto-Scan Mode) -->
+<div id="browse-exe-modal" class="hidden fixed inset-0 bg-black/60 modal-backdrop flex items-center justify-center z-[60]">
+  <div class="bg-gray-800 rounded-lg p-5 w-[750px] modal-content max-h-[85vh] border border-gray-700 shadow-2xl flex flex-col">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-lg font-semibold flex items-center gap-2">
+        <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        自动检索本地应用
+      </h3>
+      <button onclick="closeBrowseExeModal()" class="text-gray-400 hover:text-white">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <!-- Search filter -->
+    <div class="flex items-center gap-2 mb-3">
+      <div class="relative flex-1">
+        <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <input type="text" id="auto-scan-filter" placeholder="搜索应用名称..." oninput="filterAutoScanResults()" class="w-full bg-gray-900 text-sm rounded px-3 py-1.5 pl-9 border border-gray-700 focus:outline-none focus:border-purple-500 text-gray-200" />
+      </div>
+      <button onclick="runAutoScan()" class="text-xs bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded transition flex items-center gap-1" title="重新扫描">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        重新扫描
+      </button>
+    </div>
+
+    <!-- Stats bar -->
+    <div id="auto-scan-stats" class="hidden flex items-center gap-3 mb-2 text-xs text-gray-400">
+      <span>找到 <span id="auto-scan-count" class="text-white font-medium">0</span> 个应用</span>
+      <span id="auto-scan-known-count" class="hidden">
+        <span class="text-green-400 font-medium" id="auto-scan-known-num">0</span> 个已知Agent
+      </span>
+      <span id="auto-scan-time" class="ml-auto text-gray-500"></span>
+    </div>
+
+    <!-- Loading state -->
+    <div id="auto-scan-loading" class="text-center py-12 text-gray-400">
+      <svg class="animate-spin w-8 h-8 mx-auto mb-3 text-blue-400" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+      <p class="text-sm">正在扫描本地应用...</p>
+      <p class="text-xs text-gray-500 mt-1">扫描桌面、Program Files、D盘等位置</p>
+    </div>
+
+    <!-- App list -->
+    <div id="auto-scan-list" class="hidden flex-1 overflow-y-auto min-h-[250px] max-h-[50vh] space-y-1.5">
+      <!-- Cards rendered here by JS -->
+    </div>
+
+    <!-- Empty state -->
+    <div id="auto-scan-empty" class="hidden text-center py-12 text-gray-500">
+      <svg class="w-12 h-12 mx-auto mb-3 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <p class="text-sm">未找到应用</p>
+      <p class="text-xs text-gray-600 mt-1">尝试调整搜索关键词或重新扫描</p>
+    </div>
+
+    <!-- Selected file display -->
+    <div class="mt-3 pt-3 border-t border-gray-700 flex items-center gap-2">
+      <span class="text-xs text-gray-400">已选择:</span>
+      <span id="auto-scan-selected" class="text-xs text-gray-300 font-mono truncate flex-1">无</span>
+      <button onclick="confirmAutoScanSelection()" id="auto-scan-confirm-btn" disabled class="px-4 py-1.5 text-sm rounded bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed transition">确定选择</button>
+    </div>
+
+    <!-- Collapsible: Manual browse -->
+    <details class="mt-3">
+      <summary class="text-xs text-gray-500 cursor-pointer hover:text-gray-400 select-none flex items-center gap-1">
+        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+        手动浏览目录
+      </summary>
+      <div class="mt-2 border border-gray-700 rounded-lg p-3 bg-gray-900/50">
+        <!-- Quick access paths -->
+        <div class="flex flex-wrap gap-1.5 mb-2">
+          <span class="text-xs text-gray-400 self-center mr-1">快速访问:</span>
+          <button onclick="manualBrowseTo('/mnt/c/Users')" class="text-xs bg-gray-700 hover:bg-gray-600 text-gray-300 px-2 py-1 rounded transition">C:\\Users</button>
+          <button onclick="manualBrowseTo('/mnt/c/Users/27871/OneDrive/Desktop')" class="text-xs bg-gray-700 hover:bg-gray-600 text-gray-300 px-2 py-1 rounded transition">桌面</button>
+          <button onclick="manualBrowseTo('/mnt/c/Program Files')" class="text-xs bg-gray-700 hover:bg-gray-600 text-gray-300 px-2 py-1 rounded transition">Program Files</button>
+          <button onclick="manualBrowseTo('/mnt/d')" class="text-xs bg-gray-700 hover:bg-gray-600 text-gray-300 px-2 py-1 rounded transition">D:\\</button>
+        </div>
+        <!-- Manual browse path & controls -->
+        <div class="flex items-center gap-2 mb-2">
+          <button onclick="manualBrowseGoBack()" class="text-gray-400 hover:text-white p-1" title="返回上级">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <div id="manual-browse-path" class="flex-1 text-xs text-gray-300 bg-gray-800 rounded px-3 py-1.5 font-mono truncate">/mnt/c</div>
+          <label class="flex items-center gap-1 text-xs text-gray-400 cursor-pointer">
+            <input type="checkbox" id="manual-browse-recursive" onchange="manualBrowseRefresh()" class="rounded bg-gray-700 border-gray-600">
+            递归
+          </label>
+        </div>
+        <div id="manual-browse-loading" class="hidden text-center py-4 text-gray-400 text-xs">
+          <svg class="animate-spin w-4 h-4 mx-auto mb-1 text-blue-400" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+          正在扫描...
+        </div>
+        <div id="manual-browse-list" class="max-h-[200px] overflow-y-auto text-xs">
+          <div class="text-center py-4 text-gray-500">选择位置开始浏览</div>
+        </div>
+      </div>
+    </details>
+  </div>
+</div>
+
+<!-- Agent Profile Modal -->
+<div id="profile-modal" class="hidden fixed inset-0 bg-black/60 modal-backdrop flex items-center justify-center z-50">
+  <div class="bg-gray-800 rounded-lg p-6 w-[440px] border border-gray-700 shadow-2xl">
+    <div class="flex items-center justify-between mb-4">
+      <div class="flex items-center gap-3">
+        <div id="profile-avatar" class="w-12 h-12 rounded-full flex items-center justify-center text-lg font-bold text-white"></div>
+        <div>
+          <h3 id="profile-name" class="text-lg font-semibold"></h3>
+          <p id="profile-role" class="text-xs text-gray-400"></p>
+        </div>
+      </div>
+      <button onclick="closeProfile()" class="text-gray-400 hover:text-white">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="space-y-4">
+      <!-- Skills -->
+      <div>
+        <h4 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">技能</h4>
+        <div id="profile-skills" class="flex flex-wrap gap-1.5"></div>
+      </div>
+      <!-- Strengths -->
+      <div>
+        <h4 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">擅长领域</h4>
+        <div id="profile-strengths" class="flex flex-wrap gap-1.5"></div>
+      </div>
+      <!-- Stats -->
+      <div>
+        <h4 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">历史统计</h4>
+        <div id="profile-stats" class="grid grid-cols-2 gap-2"></div>
+      </div>
+    </div>
+
+    <div class="flex justify-end mt-4">
+      <button onclick="closeProfile()" class="px-4 py-1.5 text-sm rounded bg-gray-700 hover:bg-gray-600 transition">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- Dispatch Modal (增强版：支持工作目录、任务模式、工具权限) -->
+<div id="dispatch-modal" class="hidden fixed inset-0 bg-black/60 modal-backdrop flex items-center justify-center z-50">
+  <div class="bg-gray-800 rounded-lg p-6 w-[580px] modal-content border border-gray-700 shadow-2xl max-h-[85vh] overflow-y-auto">
+    <h3 class="text-lg font-semibold mb-2 flex items-center gap-2">
+      <svg class="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      Agent任务调度
+    </h3>
+    <p class="text-xs text-gray-400 mb-4">选择Agent并配置任务参数，Agent将真正执行任务（读写文件、运行脚本等）。</p>
+
+    <label class="text-xs text-gray-400 mb-1 block">目标Agent</label>
+    <select id="dispatch-agent" class="w-full bg-gray-700 rounded px-3 py-2 mb-3 border border-gray-600 text-sm focus:outline-none focus:border-green-500">
+      <option value="claude">Claude Code</option>
+      <option value="codex">Codex</option>
+      <option value="opencode">OpenCode</option>
+    </select>
+
+    <label class="text-xs text-gray-400 mb-1 block">
+      工作目录 <span class="text-gray-500">(Agent将在此目录下读写文件)</span>
+    </label>
+    <div class="flex gap-2 mb-3">
+      <input id="dispatch-workdir" type="text" placeholder="如: /mnt/c/Users/27871/Desktop/my-project"
+        class="flex-1 bg-gray-700 rounded px-3 py-2 border border-gray-600 text-sm focus:outline-none focus:border-green-500" />
+      <button onclick="browseWorkdir()" class="px-3 py-2 text-sm rounded bg-gray-600 hover:bg-gray-500 transition whitespace-nowrap">浏览</button>
+    </div>
+
+    <div class="flex gap-4 mb-3">
+      <label class="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
+        <input id="dispatch-task-mode" type="checkbox" class="rounded bg-gray-700 border-gray-600 text-green-500 focus:ring-green-500" />
+        <span>任务模式</span>
+        <span class="text-xs text-gray-500">(多步骤自主执行)</span>
+      </label>
+      <label class="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
+        <input id="dispatch-skip-perm" type="checkbox" class="rounded bg-gray-700 border-gray-600 text-yellow-500 focus:ring-yellow-500" />
+        <span>跳过权限</span>
+        <span class="text-xs text-gray-500">(不推荐)</span>
+      </label>
+    </div>
+
+    <div id="dispatch-tools-section" class="mb-3">
+      <label class="text-xs text-gray-400 mb-1 block">
+        允许的工具 <span class="text-gray-500">(Claude专用，留空则自动授权基本工具)</span>
+      </label>
+      <input id="dispatch-tools" type="text" placeholder="如: Read,Edit,Write,Bash,Glob,Grep"
+        class="w-full bg-gray-700 rounded px-3 py-2 border border-gray-600 text-sm focus:outline-none focus:border-green-500" />
+    </div>
+
+    <label class="text-xs text-gray-400 mb-1 block">提示词 / 任务描述</label>
+    <textarea id="dispatch-input" rows="5" placeholder="输入要发送给Agent的指令...&#10;&#10;示例：&#10;- 在当前目录创建一个 index.html 文件&#10;- 读取 package.json 并解释依赖&#10;- 运行 npm install 安装依赖"
+      class="w-full bg-gray-700 rounded px-3 py-2 mb-2 border border-gray-600 focus:outline-none focus:border-green-500 text-sm resize-none"></textarea>
+
+    <!-- Dispatch进度显示 -->
+    <div id="dispatch-progress" class="hidden mb-3 p-3 bg-gray-900 rounded border border-gray-700">
+      <div class="flex items-center gap-2 mb-2">
+        <div class="w-4 h-4 border-2 border-green-400 border-t-transparent rounded-full animate-spin"></div>
+        <span id="dispatch-status-text" class="text-sm text-green-400">正在执行...</span>
+      </div>
+      <div class="w-full bg-gray-700 rounded-full h-1.5 mb-1">
+        <div id="dispatch-progress-bar" class="bg-green-500 h-1.5 rounded-full progress-bar" style="width: 0%"></div>
+      </div>
+      <div id="dispatch-elapsed" class="text-xs text-gray-500 text-right"></div>
+    </div>
+
+    <div class="flex justify-between items-center">
+      <div id="dispatch-result-info" class="text-xs text-gray-500"></div>
+      <div class="flex gap-2">
+        <button onclick="closeDispatch()" class="px-3 py-1.5 text-sm rounded bg-gray-700 hover:bg-gray-600 transition">取消</button>
+        <button id="dispatch-btn" onclick="dispatchToAgent()" class="px-4 py-1.5 text-sm rounded bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-500 hover:to-emerald-500 transition font-medium">🚀 执行任务</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Agent Edit Modal -->
+<div id="agent-edit-modal" class="hidden fixed inset-0 bg-black/60 modal-backdrop flex items-center justify-center z-[70]">
+  <div class="bg-gray-800 rounded-lg p-6 w-[540px] modal-content border border-gray-700 shadow-2xl max-h-[85vh] overflow-y-auto">
+    <h3 id="agent-edit-title" class="text-lg font-semibold mb-4 flex items-center gap-2">
+      <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+      添加Agent
+    </h3>
+
+    <input type="hidden" id="agent-edit-id" value="">
+
+    <div class="grid grid-cols-2 gap-3 mb-3">
+      <div>
+        <label class="text-xs text-gray-400 mb-1.5 block font-medium">Agent ID <span class="text-red-400">*</span></label>
+        <input type="text" id="agent-edit-agent-id" placeholder="my_agent" class="w-full bg-gray-700 text-sm rounded px-3 py-2 border border-gray-600 focus:outline-none focus:border-purple-500 text-gray-200" />
+        <p class="text-xs text-gray-500 mt-1">唯一标识符，只能包含字母、数字、下划线</p>
+      </div>
+      <div>
+        <label class="text-xs text-gray-400 mb-1.5 block font-medium">名称 <span class="text-red-400">*</span></label>
+        <input type="text" id="agent-edit-name" placeholder="我的Agent" class="w-full bg-gray-700 text-sm rounded px-3 py-2 border border-gray-600 focus:outline-none focus:border-purple-500 text-gray-200" />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3 mb-3">
+      <div>
+        <label class="text-xs text-gray-400 mb-1.5 block font-medium">接入方式</label>
+        <select id="agent-edit-type" onchange="onAgentTypeChange()" class="w-full bg-gray-700 text-sm rounded px-3 py-2 border border-gray-600 focus:outline-none focus:border-purple-500">
+          <option value="cli">CLI 命令行</option>
+          <option value="desktop">桌面应用</option>
+          <option value="api">API 接口</option>
+          <option value="custom">自定义（Prompt模板）</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-gray-400 mb-1.5 block font-medium">图标</label>
+        <input type="text" id="agent-edit-icon" placeholder="🤖" value="📦" class="w-full bg-gray-700 text-sm rounded px-3 py-2 border border-gray-600 focus:outline-none focus:border-purple-500 text-gray-200" />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3 mb-3">
+      <div>
+        <label class="text-xs text-gray-400 mb-1.5 block font-medium">运行平台</label>
+        <select id="agent-edit-platform" class="w-full bg-gray-700 text-sm rounded px-3 py-2 border border-gray-600 focus:outline-none focus:border-purple-500">
+          <option value="auto">自动检测</option>
+          <option value="wsl">WSL (Linux原生)</option>
+          <option value="windows">Windows (PowerShell)</option>
+        </select>
+        <p class="text-xs text-gray-500 mt-1">CLI命令执行环境。auto会根据命令路径自动判断。</p>
+      </div>
+      <div></div>
+    </div>
+
+    <div class="mb-3">
+      <label class="text-xs text-gray-400 mb-1.5 block font-medium">角色定位</label>
+      <input type="text" id="agent-edit-role" placeholder="代码专家" class="w-full bg-gray-700 text-sm rounded px-3 py-2 border border-gray-600 focus:outline-none focus:border-purple-500 text-gray-200" />
+    </div>
+
+    <div class="mb-3">
+      <label class="text-xs text-gray-400 mb-1.5 block font-medium">职责描述</label>
+      <textarea id="agent-edit-description" rows="2" placeholder="负责代码生成、架构设计..." class="w-full bg-gray-700 text-sm rounded px-3 py-2 border border-gray-600 focus:outline-none focus:border-purple-500 text-gray-200 resize-none"></textarea>
+    </div>
+
+    <div class="mb-3">
+      <label class="text-xs text-gray-400 mb-1.5 block font-medium">擅长领域（逗号分隔）</label>
+      <input type="text" id="agent-edit-skills" placeholder="代码生成, 架构设计, 调试修复" class="w-full bg-gray-700 text-sm rounded px-3 py-2 border border-gray-600 focus:outline-none focus:border-purple-500 text-gray-200" />
+    </div>
+
+    <div class="grid grid-cols-3 gap-3 mb-3">
+      <div>
+        <label class="text-xs text-gray-400 mb-1.5 block font-medium">颜色</label>
+        <input type="color" id="agent-edit-color" value="#6B7280" class="w-full h-9 bg-gray-700 rounded border border-gray-600 cursor-pointer" />
+      </div>
+      <div>
+        <label class="text-xs text-gray-400 mb-1.5 block font-medium">优先级</label>
+        <input type="number" id="agent-edit-priority" value="5" min="0" max="99" class="w-full bg-gray-700 text-sm rounded px-3 py-2 border border-gray-600 focus:outline-none focus:border-purple-500 text-gray-200" />
+      </div>
+      <div>
+        <label class="text-xs text-gray-400 mb-1.5 block font-medium">最大并发</label>
+        <input type="number" id="agent-edit-max-concurrent" value="1" min="1" max="99" class="w-full bg-gray-700 text-sm rounded px-3 py-2 border border-gray-600 focus:outline-none focus:border-purple-500 text-gray-200" />
+      </div>
+    </div>
+
+    <!-- Dynamic config fields based on type -->
+    <div class="mb-3">
+      <label class="text-xs text-gray-400 mb-1.5 block font-medium">配置参数</label>
+      <div id="agent-edit-config-fields" class="space-y-2 bg-gray-900/50 rounded-lg p-3 border border-gray-700">
+        <!-- Populated dynamically based on type -->
+      </div>
+    </div>
+
+    <label class="flex items-center gap-3 cursor-pointer mb-4">
+      <input type="checkbox" id="agent-edit-enabled" checked class="w-4 h-4 rounded bg-gray-700 border-gray-600 text-purple-600 focus:ring-purple-500">
+      <span class="text-sm text-gray-300">启用此Agent</span>
+    </label>
+
+    <div class="flex justify-end gap-2">
+      <button onclick="closeAgentEditModal()" class="px-4 py-1.5 text-sm rounded bg-gray-700 hover:bg-gray-600 transition">取消</button>
+      <button onclick="submitAgentEdit()" id="agent-edit-submit-btn" class="px-4 py-1.5 text-sm rounded bg-purple-600 hover:bg-purple-500 transition">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Export Modal -->
+<div id="export-modal" class="hidden fixed inset-0 bg-black/60 modal-backdrop flex items-center justify-center z-50">
+  <div class="bg-gray-800 rounded-lg p-6 w-[600px] modal-content max-h-[80vh] border border-gray-700 shadow-2xl">
+    <h3 class="text-lg font-semibold mb-4">导出对话记录</h3>
+    <textarea id="export-content" readonly class="w-full bg-gray-900 rounded px-3 py-2 text-xs font-mono border border-gray-700 h-64 resize-none focus:outline-none"></textarea>
+    <div class="flex justify-end gap-2 mt-4">
+      <button onclick="copyExport()" class="px-3 py-1.5 text-sm rounded bg-purple-600 hover:bg-purple-500 transition">复制到剪贴板</button>
+      <button onclick="closeExport()" class="px-3 py-1.5 text-sm rounded bg-gray-700 hover:bg-gray-600 transition">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- Project Management Panel -->
+<div id="project-panel" class="hidden fixed inset-0 bg-gray-900/95 z-50 flex flex-col">
+  <!-- Header -->
+  <div class="shrink-0 px-6 py-4 border-b border-gray-700 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+      </div>
+      <div>
+        <h2 class="text-lg font-bold text-white">项目空间</h2>
+        <p class="text-xs text-gray-400">管理你的项目，隔离不同工作上下文</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <button onclick="openCreateProjectForm()" class="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white text-sm font-medium rounded-lg transition flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+        新建项目
+      </button>
+      <button onclick="closeProjectPanel()" class="text-gray-400 hover:text-white p-2 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="flex-1 overflow-y-auto p-6">
+    <!-- Stats Bar -->
+    <div class="grid grid-cols-4 gap-4 mb-6">
+      <div class="bg-gray-800 rounded-xl p-4 border border-gray-700">
+        <div class="text-2xl font-bold text-white" id="proj-stat-total">0</div>
+        <div class="text-xs text-gray-400">总项目数</div>
+      </div>
+      <div class="bg-gray-800 rounded-xl p-4 border border-gray-700">
+        <div class="text-2xl font-bold text-blue-400" id="proj-stat-msgs">0</div>
+        <div class="text-xs text-gray-400">总消息数</div>
+      </div>
+      <div class="bg-gray-800 rounded-xl p-4 border border-gray-700">
+        <div class="text-2xl font-bold text-green-400" id="proj-stat-tasks">0</div>
+        <div class="text-xs text-gray-400">总任务数</div>
+      </div>
+      <div class="bg-gray-800 rounded-xl p-4 border border-gray-700">
+        <div class="text-2xl font-bold text-purple-400" id="proj-stat-active">0</div>
+        <div class="text-xs text-gray-400">进行中任务</div>
+      </div>
+    </div>
+
+    <!-- Project Grid -->
+    <div id="project-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <!-- Dynamically populated -->
+    </div>
+  </div>
+</div>
+
+<!-- Project Create/Edit Modal -->
+<div id="project-edit-modal" class="hidden fixed inset-0 bg-black/60 modal-backdrop flex items-center justify-center z-[60]">
+  <div class="bg-gray-800 rounded-xl p-6 w-[480px] modal-content border border-gray-700 shadow-2xl">
+    <h3 id="project-edit-title" class="text-lg font-semibold mb-4 flex items-center gap-2">
+      <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+      新建项目
+    </h3>
+    <input type="hidden" id="project-edit-id" value="">
+
+    <div class="mb-4">
+      <label class="text-xs text-gray-400 mb-1.5 block font-medium">项目名称 <span class="text-red-400">*</span></label>
+      <input type="text" id="project-edit-name" placeholder="如：用户认证系统" class="w-full bg-gray-700 text-sm rounded-lg px-3 py-2.5 border border-gray-600 focus:outline-none focus:border-purple-500 text-gray-200" />
+    </div>
+
+    <div class="mb-4">
+      <label class="text-xs text-gray-400 mb-1.5 block font-medium">项目描述</label>
+      <textarea id="project-edit-desc" rows="2" placeholder="简要描述项目目标..." class="w-full bg-gray-700 text-sm rounded-lg px-3 py-2.5 border border-gray-600 focus:outline-none focus:border-purple-500 text-gray-200 resize-none"></textarea>
+    </div>
+
+    <div class="grid grid-cols-2 gap-4 mb-4">
+      <div>
+        <label class="text-xs text-gray-400 mb-1.5 block font-medium">图标</label>
+        <div class="flex gap-2 flex-wrap" id="project-icon-picker">
+          <button onclick="pickProjectIcon('📁')" class="project-icon-btn active text-xl p-1.5 rounded-lg hover:bg-gray-600 transition">📁</button>
+          <button onclick="pickProjectIcon('🚀')" class="project-icon-btn text-xl p-1.5 rounded-lg hover:bg-gray-600 transition">🚀</button>
+          <button onclick="pickProjectIcon('💡')" class="project-icon-btn text-xl p-1.5 rounded-lg hover:bg-gray-600 transition">💡</button>
+          <button onclick="pickProjectIcon('🔧')" class="project-icon-btn text-xl p-1.5 rounded-lg hover:bg-gray-600 transition">🔧</button>
+          <button onclick="pickProjectIcon('🎮')" class="project-icon-btn text-xl p-1.5 rounded-lg hover:bg-gray-600 transition">🎮</button>
+          <button onclick="pickProjectIcon('📊')" class="project-icon-btn text-xl p-1.5 rounded-lg hover:bg-gray-600 transition">📊</button>
+          <button onclick="pickProjectIcon('🎨')" class="project-icon-btn text-xl p-1.5 rounded-lg hover:bg-gray-600 transition">🎨</button>
+          <button onclick="pickProjectIcon('🤖')" class="project-icon-btn text-xl p-1.5 rounded-lg hover:bg-gray-600 transition">🤖</button>
+          <button onclick="pickProjectIcon('📚')" class="project-icon-btn text-xl p-1.5 rounded-lg hover:bg-gray-600 transition">📚</button>
+          <button onclick="pickProjectIcon('🌐')" class="project-icon-btn text-xl p-1.5 rounded-lg hover:bg-gray-600 transition">🌐</button>
+        </div>
+      </div>
+      <div>
+        <label class="text-xs text-gray-400 mb-1.5 block font-medium">颜色</label>
+        <div class="flex gap-2 flex-wrap" id="project-color-picker">
+          <button onclick="pickProjectColor('#8B5CF6')" class="project-color-btn w-7 h-7 rounded-lg bg-purple-500 ring-2 ring-purple-400 ring-offset-2 ring-offset-gray-800 transition"></button>
+          <button onclick="pickProjectColor('#3B82F6')" class="project-color-btn w-7 h-7 rounded-lg bg-blue-500 transition"></button>
+          <button onclick="pickProjectColor('#10B981')" class="project-color-btn w-7 h-7 rounded-lg bg-green-500 transition"></button>
+          <button onclick="pickProjectColor('#F59E0B')" class="project-color-btn w-7 h-7 rounded-lg bg-yellow-500 transition"></button>
+          <button onclick="pickProjectColor('#EF4444')" class="project-color-btn w-7 h-7 rounded-lg bg-red-500 transition"></button>
+          <button onclick="pickProjectColor('#EC4899')" class="project-color-btn w-7 h-7 rounded-lg bg-pink-500 transition"></button>
+          <button onclick="pickProjectColor('#06B6D4')" class="project-color-btn w-7 h-7 rounded-lg bg-cyan-500 transition"></button>
+          <button onclick="pickProjectColor('#F97316')" class="project-color-btn w-7 h-7 rounded-lg bg-orange-500 transition"></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-2">
+      <button onclick="closeProjectEditModal()" class="px-4 py-2 text-sm rounded-lg bg-gray-700 hover:bg-gray-600 transition">取消</button>
+      <button onclick="submitProjectEdit()" id="project-edit-submit" class="px-4 py-2 text-sm rounded-lg bg-purple-600 hover:bg-purple-500 transition font-medium">创建项目</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

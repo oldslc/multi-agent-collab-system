@@ -1,0 +1,121 @@
+{
+  "hermes": {
+    "id": "hermes",
+    "name": "Hermes",
+    "type": "cli",
+    "platform": "wsl",
+    "role": "主脑调度",
+    "description": "协调智能体任务分配，负责团队管理、决策分析",
+    "skills": [
+      "任务调度",
+      "决策分析",
+      "团队协调",
+      "进度管理"
+    ],
+    "icon": "🧠",
+    "color": "#8B5CF6",
+    "config": {
+      "command": "hermes",
+      "args": [
+        "-z",
+        "{prompt}"
+      ],
+      "timeout": 120000
+    },
+    "enabled": true,
+    "priority": 0,
+    "maxConcurrent": 99,
+    "builtin": true
+  },
+  "claude": {
+    "id": "claude",
+    "name": "Claude Code",
+    "type": "cli",
+    "platform": "windows",
+    "role": "代码专家",
+    "description": "负责代码生成、架构设计、代码审查、调试修复",
+    "skills": [
+      "代码生成",
+      "架构设计",
+      "代码审查",
+      "调试修复",
+      "Python",
+      "JavaScript",
+      "Go"
+    ],
+    "icon": "🧠",
+    "color": "#3B82F6",
+    "config": {
+      "command": "claude",
+      "args": [
+        "-p",
+        "{prompt}",
+        "--output-format",
+        "json",
+        "--max-turns",
+        "5"
+      ],
+      "model": "claude-sonnet-4",
+      "timeout": 120000
+    },
+    "enabled": true,
+    "priority": 1,
+    "maxConcurrent": 1,
+    "builtin": true
+  },
+  "codex": {
+    "id": "codex",
+    "name": "Codex",
+    "type": "cli",
+    "platform": "windows",
+    "role": "任务执行",
+    "description": "负责任务执行、自动化脚本、部署运维、文件处理",
+    "skills": [
+      "任务执行",
+      "自动化脚本",
+      "部署运维",
+      "文件处理",
+      "Shell脚本",
+      "CI/CD"
+    ],
+    "icon": "⚡",
+    "color": "#10B981",
+    "config": {
+      "command": "codex",
+      "args": [
+        "exec",
+        "-"
+      ],
+      "timeout": 300000
+    },
+    "enabled": true,
+    "priority": 2,
+    "maxConcurrent": 1,
+    "builtin": true
+  },
+  "opencode": {
+    "id": "opencode",
+    "name": "OpenCode",
+    "type": "desktop",
+    "platform": "auto",
+    "role": "编程助手",
+    "description": "负责测试编写、质量检查、覆盖率分析、文档生成",
+    "skills": [
+      "测试编写",
+      "质量检查",
+      "覆盖率分析",
+      "文档生成",
+      "单元测试",
+      "集成测试"
+    ],
+    "icon": "🔧",
+    "color": "#f59e0b",
+    "config": {
+      "exePath": "C:\\Users\\27871\\AppData\\Local\\Programs\\@opencode-aidesktop\\OpenCode.exe"
+    },
+    "enabled": true,
+    "priority": 3,
+    "maxConcurrent": 1,
+    "builtin": true
+  }
+}

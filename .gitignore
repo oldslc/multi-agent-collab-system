@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+
+# Database files
+data/dashboard.db
+data/dashboard.db-shm
+data/dashboard.db-wal
+data/custom-apps.json
+
+# Backup files
+*.bak
+
+# Log files
+*.log
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Build outputs
+dist/
+out/
+build/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Electron
+electron-dist/
+
+# Temp files
+*.tmp
+*.temp

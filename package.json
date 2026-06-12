@@ -1,0 +1,81 @@
+{
+  "name": "multi-agent-collab-system",
+  "version": "1.0.0",
+  "description": "多智能体协同系统 - Multi-agent collaboration system",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "npx nodemon server.js",
+    "electron": "electron .",
+    "build": "electron-builder --win",
+    "build:portable": "electron-builder --win portable",
+    "build:pkg": "pkg server.js --targets node18-win-x64 --output dist/多智能体协同系统.exe"
+  },
+  "pkg": {
+    "assets": [
+      "public/**/*",
+      "lib/**/*",
+      "routes/**/*",
+      "data/config.json",
+      "skills/**/*",
+      "docs/**/*"
+    ],
+    "outputPath": "dist"
+  },
+  "build": {
+    "appId": "com.multi-agent-collab",
+    "productName": "多智能体协同系统",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron.js",
+      "server.js",
+      "lib/**/*",
+      "routes/**/*",
+      "public/**/*",
+      "data/config.json",
+      "skills/**/*",
+      "docs/**/*",
+      "assets/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "多智能体协同系统"
+    },
+    "portable": {
+      "artifactName": "多智能体协同系统-${version}-便携版.exe"
+    }
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.10.0",
+    "express": "^4.18.2",
+    "ws": "^8.16.0"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.0",
+    "nodemon": "^3.0.0",
+    "pkg": "^5.8.0"
+  }
+}
